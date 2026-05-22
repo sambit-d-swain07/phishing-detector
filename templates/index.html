@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard | Email Authentication Detector</title>
+    <!-- Google Fonts allowed as exception -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f1117;
+            --card-bg: #1a1d27;
+            --border-color: #2a2d3a;
+            --primary: #4f8ef7;
+            --primary-hover: #3b7ad9;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --text-primary: #f1f5f9;
+            --text-muted: #94a3b8;
+            --font-main: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            line-height: 1.5;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 720px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            background: var(--primary);
+            border-radius: 14px;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 8px 16px rgba(79, 142, 247, 0.2);
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.125rem;
+            font-weight: 500;
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 4rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(79, 142, 247, 0.08);
+            transform: translateY(-2px);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            display: block;
+        }
+
+        .upload-text {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .upload-hint {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Preview State */
+        .preview-container {
+            display: none;
+            margin-top: 1.5rem;
+            text-align: center;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        #file-preview {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .file-info {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.875rem 1.25rem;
+            border-radius: 10px;
+            font-size: 0.9375rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Button */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 1.125rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.125rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 2rem;
+            box-shadow: 0 4px 12px rgba(79, 142, 247, 0.3);
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(79, 142, 247, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #2d313e;
+            color: #5c6370;
+            cursor: not-allowed;
+            opacity: 0.8;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Loading State */
+        .loading {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Result UI */
+        #result-card {
+            display: none;
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .verdict-banner {
+            padding: 2rem;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .verdict-banner.phishing {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: var(--danger);
+        }
+
+        .verdict-banner.safe {
+            background: rgba(34, 197, 94, 0.08);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: var(--success);
+        }
+
+        .verdict-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .verdict-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .confidence-section {
+            margin-bottom: 2rem;
+        }
+
+        .confidence-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 0.75rem;
+        }
+
+        .confidence-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .confidence-percent {
+            font-size: 1.25rem;
+            font-weight: 800;
+        }
+
+        .progress-bar-bg {
+            height: 10px;
+            background: #2d313e;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+            border-radius: 5px;
+        }
+
+        .reasons-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.075em;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .reasons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .reason-badge {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .reason-badge::before {
+            content: "•";
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .text-preview-container {
+            position: relative;
+        }
+
+        .text-preview {
+            background: #090a0f;
+            padding: 1.25rem;
+            border-radius: 12px;
+            font-family: var(--font-mono);
+            font-size: 0.8125rem;
+            color: #a5b4fc;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            line-height: 1.6;
+        }
+
+        .error-card {
+            display: none;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 1.25rem;
+            border-radius: 12px;
+            margin-top: 1.5rem;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .reset-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            margin-top: 2rem;
+            box-shadow: none;
+        }
+
+        .reset-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border-color: var(--text-muted);
+            box-shadow: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f4455;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+            </div>
+            <h1>PhishGuard</h1>
+            <p class="subtitle">Email Authentication Detector</p>
+        </header>
+
+        <main>
+            <!-- Upload Card -->
+            <div class="card" id="upload-card">
+                <div class="upload-zone" id="drop-zone">
+                    <span class="upload-icon">📁</span>
+                    <p class="upload-text">Drop your email screenshot or PDF here</p>
+                    <p class="upload-hint">Supports PNG, JPG, PDF (Max 10MB)</p>
+                    <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.pdf">
+                </div>
+
+                <div class="preview-container" id="preview-container">
+                    <img id="file-preview" src="" alt="Preview">
+                    <div id="pdf-icon" style="font-size: 64px; margin-bottom: 1rem; display: none;">📄</div>
+                    <div class="file-info">
+                        <span id="file-name">filename.pdf</span>
+                        <span id="file-size" style="color: var(--text-muted);">(0.0 MB)</span>
+                    </div>
+                </div>
+
+                <button class="btn" id="analyze-btn" disabled>Analyze Email</button>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <span style="font-weight: 500;">Analyzing content...</span>
+                </div>
+
+                <div class="error-card" id="error-card"></div>
+            </div>
+
+            <!-- Result Card -->
+            <div class="card" id="result-card">
+                <div class="verdict-banner" id="verdict-banner">
+                    <span class="verdict-icon" id="verdict-icon">🛡️</span>
+                    <span class="verdict-title" id="verdict-text">Safe Email</span>
+                </div>
+
+                <div class="confidence-section">
+                    <div class="confidence-header">
+                        <span class="confidence-label">Analysis Confidence</span>
+                        <span class="confidence-percent" id="confidence-value">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="confidence-bar"></div>
+                    </div>
+                </div>
+
+                <div class="reasons-section">
+                    <p class="section-title">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        Why we flagged this
+                    </p>
+                    <div class="reasons-grid" id="reasons-grid">
+                        <!-- Reasons will be injected here -->
+                    </div>
+                </div>
+
+                <div class="reasons-section">
+                    <p class="section-title">Extracted Text Preview</p>
+                    <div class="text-preview-container">
+                        <div class="text-preview" id="text-preview"></div>
+                    </div>
+                </div>
+
+                <button class="btn reset-btn" onclick="resetUI()">Analyze Another</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const uploadCard = document.getElementById('upload-card');
+        const resultCard = document.getElementById('result-card');
+        const previewContainer = document.getElementById('preview-container');
+        const filePreview = document.getElementById('file-preview');
+        const pdfIcon = document.getElementById('pdf-icon');
+        const fileNameDisp = document.getElementById('file-name');
+        const fileSizeDisp = document.getElementById('file-size');
+        const loading = document.getElementById('loading');
+        const errorCard = document.getElementById('error-card');
+
+        let selectedFile = null;
+
+        // Click to upload
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            selectedFile = files[0];
+            
+            const allowed = ['image/png', 'image/jpeg', 'application/pdf'];
+            if (!allowed.includes(selectedFile.type)) {
+                showError("Unsupported file type. Please upload a PNG, JPG, or PDF.");
+                selectedFile = null;
+                return;
+            }
+
+            if (selectedFile.size > 10 * 1024 * 1024) {
+                showError("File too large. Maximum size is 10MB.");
+                selectedFile = null;
+                return;
+            }
+
+            // Update UI
+            dropZone.style.display = 'none';
+            previewContainer.style.display = 'block';
+            fileNameDisp.textContent = selectedFile.name;
+            fileSizeDisp.textContent = `(${(selectedFile.size / 1024 / 1024).toFixed(2)} MB)`;
+            analyzeBtn.disabled = false;
+            errorCard.style.display = 'none';
+
+            if (selectedFile.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    filePreview.src = e.target.result;
+                    filePreview.style.display = 'inline-block';
+                    pdfIcon.style.display = 'none';
+                };
+                reader.readAsDataURL(selectedFile);
+            } else {
+                filePreview.style.display = 'none';
+                pdfIcon.style.display = 'block';
+            }
+        }
+
+        analyzeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            analyzeBtn.style.display = 'none';
+            loading.style.display = 'flex';
+            errorCard.style.display = 'none';
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showResult(result);
+                } else {
+                    showError(result.error || "Analysis failed. Please try again.");
+                }
+            } catch (err) {
+                showError("Connection error. Ensure the Flask server is running.");
+            } finally {
+                loading.style.display = 'none';
+            }
+        });
+
+        function showResult(data) {
+            uploadCard.style.display = 'none';
+            resultCard.style.display = 'block';
+
+            const banner = document.getElementById('verdict-banner');
+            const icon = document.getElementById('verdict-icon');
+            const text = document.getElementById('verdict-text');
+            const confVal = document.getElementById('confidence-value');
+            const confBar = document.getElementById('confidence-bar');
+            const grid = document.getElementById('reasons-grid');
+            const preview = document.getElementById('text-preview');
+
+            if (data.label === 'Phishing') {
+                banner.className = 'verdict-banner phishing';
+                icon.textContent = '❌';
+                text.textContent = 'Phishing Detected';
+                confBar.style.background = 'var(--danger)';
+            } else if (data.label === 'Safe') {
+                banner.className = 'verdict-banner safe';
+                icon.textContent = '✅';
+                text.textContent = 'Safe Email';
+                confBar.style.background = 'var(--success)';
+            } else {
+                banner.className = 'verdict-banner';
+                banner.style.background = 'var(--card-bg)';
+                banner.style.border = '1px solid var(--border-color)';
+                icon.textContent = '❓';
+                text.textContent = 'Inconclusive';
+                confBar.style.background = 'var(--text-muted)';
+            }
+
+            confVal.textContent = `${data.confidence}%`;
+            // Trigger animation
+            setTimeout(() => {
+                confBar.style.width = `${data.confidence}%`;
+            }, 100);
+
+            grid.innerHTML = '';
+            if (data.reasons && data.reasons.length > 0) {
+                data.reasons.forEach(reason => {
+                    const badge = document.createElement('div');
+                    badge.className = 'reason-badge';
+                    badge.textContent = reason;
+                    grid.appendChild(badge);
+                });
+            } else {
+                grid.innerHTML = '<div class="reason-badge">No specific risk factors identified.</div>';
+            }
+
+            preview.textContent = data.extracted_text_preview || "No text could be extracted for preview.";
+        }
+
+        function showError(msg) {
+            errorCard.textContent = msg;
+            errorCard.style.display = 'block';
+            analyzeBtn.style.display = 'block';
+        }
+
+        function resetUI() {
+            selectedFile = null;
+            uploadCard.style.display = 'block';
+            resultCard.style.display = 'none';
+            dropZone.style.display = 'block';
+            previewContainer.style.display = 'none';
+            analyzeBtn.style.display = 'block';
+            analyzeBtn.disabled = true;
+            fileInput.value = '';
+            errorCard.style.display = 'none';
+            document.getElementById('confidence-bar').style.width = '0%';
+        }
+    </script>
+</body>
+</html>
